@@ -32,6 +32,20 @@ bash simulador-rtc-simples/infra/oracle/limpar-oci.sh --executar  # apaga, confi
 
 Para proteger um recurso, adicione a ele a *freeform tag* `manter` (qualquer valor).
 
+## Atalho: passos 1, 2 e 4 a 6 com um script
+
+Crie antes o subdomínio no DuckDNS (passo 3). Depois, no **Cloud Shell**:
+
+```bash
+git clone https://github.com/pauloavm/simulador-rtc-simples.git
+bash simulador-rtc-simples/infra/oracle/criar-instancia-oci.sh --insistir
+```
+
+O script cria a rede e a VM A1 (1 OCPU, 6 GB), aponta o DuckDNS, e a VM se configura sozinha no primeiro boot
+(Docker, `.env` com chave gerada, `docker compose up`, cron). No fim ele mostra os Secrets do passo 7 e salva tudo
+em `~/simulador-rtc-credenciais.txt`. `--insistir` repete a cada 2 min enquanto houver "Out of host capacity".
+Opções: `bash criar-instancia-oci.sh --help`. Se usar o atalho, pule para o passo 7.
+
 ## 1. Criar a VM
 
 1. Console da Oracle → **Compute → Instances → Create instance**.
