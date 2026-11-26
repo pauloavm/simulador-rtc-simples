@@ -1,0 +1,43 @@
+# Sobe as duas calculadoras oficiais + Caddy (HTTPS automático e chave de acesso).
+# Uso: cp .env.example .env  (edite)  &&  docker compose up -d --build
+services:
+  regime-regular:
+    build:
+      context: .
+      dockerfile: Dockerfile.calculadora
+      args:
+        REPO_URL: https://github.com/ReceitaFederal/calculadora-rtc-regime-regular.git
+        REPO_REF: ${REPO_REF:-main}
+        DB_REF: ${REPO_REF:-main}
+    environment:
+      SERVER_PORT: "8080"
+    ports: ["127.0.0.1:8080:8080"]   # acessível só pela própria VPS; o público entra pelo Caddy
+    restart: unless-stopped
+
+  simples:
+    build:
+      context: .
+      dockerfile: Dockerfile.calculadora
+      args:
+        REPO_URL: https://github.com/ReceitaFederal/calculadora-rtc-simples-nacional.git
+        REPO_REF: ${REPO_REF_SIMPLES:-main}
+        DB_REF: ${REPO_REF:-main}
+    environment:
+      SERVER_PORT: "8082"
+    ports: ["127.0.0.1:8082:8082"]
+    restart: unless-stopped
+
+  caddy:
+    image: caddy:2
+    ports: ["80:80", "443:443"]
+    environment:
+      DOMINIO: ${DOMINIO}
+      API_KEY: ${API_KEY}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+    depends_on: [regime-regular, simples]
+    restart: unless-stopped
+
+volumes:
+  caddy_data:

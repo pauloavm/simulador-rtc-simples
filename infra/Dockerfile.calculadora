@@ -1,0 +1,36 @@
+# Imagem de uma calculadora oficial da Receita Federal (perfil offline).
+# Funciona em x86 e em ARM (Oracle Ampere A1): as imagens eclipse-temurin têm as duas arquiteturas.
+#
+# A base SQLite é gerada com o Flyway do repositório do regime regular. O repositório do Simples
+# não traz a pasta flyway/ nem o plugin; o README dele manda usar os scripts do regime regular.
+
+# ---------- 1. Base de dados ----------
+FROM eclipse-temurin:25-jdk AS db
+ARG DB_REPO=https://github.com/ReceitaFederal/calculadora-rtc-regime-regular.git
+ARG DB_REF=main
+RUN apt-get update && apt-get install -y --no-install-recommends git && rm -rf /var/lib/apt/lists/*
+WORKDIR /db
+RUN git clone --depth 1 --branch ${DB_REF} ${DB_REPO} . \
+ && chmod +x mvnw \
+ && ./mvnw flyway:migrate -Dflyway.configFiles=./flyway/flyway-pro.conf --batch-mode --errors \
+ && ls -lah calculadora/db/calculadora-pro.db
+
+# ---------- 2. Aplicação ----------
+FROM eclipse-temurin:25-jdk AS build
+ARG REPO_URL
+ARG REPO_REF=main
+RUN apt-get update && apt-get install -y --no-install-recommends git && rm -rf /var/lib/apt/lists/*
+WORKDIR /src
+RUN git clone --depth 1 --branch ${REPO_REF} ${REPO_URL} . \
+ && chmod +x mvnw \
+ && ./mvnw clean package -DskipTests --batch-mode \
+ && cp "$(ls target/*.jar | grep -v -- '-plain' | head -1)" /app.jar
+
+# ---------- 3. Execução ----------
+FROM eclipse-temurin:25-jre
+WORKDIR /app
+COPY --from=build /app.jar app.jar
+COPY --from=db /db/calculadora/db ./calculadora/db
+ENV SPRING_PROFILES_ACTIVE=offline \
+    JAVA_OPTS="-Xmx768m -XX:+UseSerialGC"
+ENTRYPOINT ["sh", "-c", "exec java $JAVA_OPTS -jar app.jar"]

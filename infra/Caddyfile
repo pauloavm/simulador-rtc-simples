@@ -1,0 +1,16 @@
+# HTTPS automático (Let's Encrypt) para o domínio do .env e bloqueio de chamadas sem a chave.
+# O bloco route mantém a ordem escrita: primeiro a checagem da chave, depois o proxy.
+{$DOMINIO} {
+	@semchave not header X-API-Key {$API_KEY}
+
+	route {
+		respond @semchave "chave ausente ou invalida" 401
+		handle_path /regular/* {
+			reverse_proxy regime-regular:8080
+		}
+		handle_path /simples/* {
+			reverse_proxy simples:8082
+		}
+		respond "ok" 200
+	}
+}
