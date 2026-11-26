@@ -19,6 +19,19 @@ Navegador → Streamlit Cloud (app.py) ──HTTPS + X-API-Key──► Oracle V
 - **"Out of host capacity"** ao criar a VM é comum: tente outro *availability domain* ou outro horário.
 - **Plano B sem VPS:** o app funciona em **modo demonstração** sem a API. Para o portfólio, isso basta.
 
+## 0. (Opcional) Limpar recursos sem uso
+
+Sobras de testes antigos (instâncias paradas, volumes soltos, IPs reservados, VCNs vazias) ocupam cota do
+Always Free. No **Cloud Shell** (ícone `>_` no topo do console), com a região São Paulo:
+
+```bash
+git clone https://github.com/pauloavm/simulador-rtc-simples.git
+bash simulador-rtc-simples/infra/oracle/limpar-oci.sh             # só lista, não apaga nada
+bash simulador-rtc-simples/infra/oracle/limpar-oci.sh --executar  # apaga, confirmando cada categoria
+```
+
+Para proteger um recurso, adicione a ele a *freeform tag* `manter` (qualquer valor).
+
 ## 1. Criar a VM
 
 1. Console da Oracle → **Compute → Instances → Create instance**.
